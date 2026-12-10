@@ -1,6 +1,11 @@
 # Agent notes / planning docs (local only)
 agents/
 
+# Test artifacts
+test-results/
+playwright-report/
+coverage/
+
 # Dependencies
 node_modules/
 

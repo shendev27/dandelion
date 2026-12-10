@@ -1,0 +1,189 @@
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('/fonts/cormorant-garamond.ttf') format('truetype');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg: #14100c;
+  --ink: #f4ecdd;
+  --ink-soft: rgba(244, 236, 221, 0.66);
+  --ink-faint: rgba(244, 236, 221, 0.38);
+  --gold: #e9c68c;
+  --gold-soft: rgba(233, 198, 140, 0.6);
+  --serif: 'Cormorant Garamond', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 68% 18%, #3a2a17 0%, #1d1610 42%, var(--bg) 78%),
+    var(--bg);
+  color: var(--ink);
+  font-family: var(--serif);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#experience {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+#scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+}
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+
+.gate {
+  display: grid;
+  justify-items: center;
+  gap: 1.35rem;
+  padding: 2rem;
+  text-align: center;
+  opacity: 1;
+  transition: opacity 1.6s ease, transform 1.6s ease;
+}
+
+.gate.is-hidden {
+  opacity: 0;
+  transform: translateY(-0.75rem);
+  visibility: hidden;
+  transition: opacity 1.2s ease, transform 1.2s ease, visibility 0s linear 1.2s;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: clamp(0.62rem, 0.8vw, 0.72rem);
+  font-weight: 500;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+}
+
+.wordmark {
+  margin: 0;
+  font-size: clamp(3.4rem, 9vw, 7.5rem);
+  font-weight: 300;
+  font-style: italic;
+  letter-spacing: 0.015em;
+  line-height: 0.95;
+  color: var(--ink);
+  text-shadow: 0 0 3.5rem rgba(233, 198, 140, 0.18);
+}
+
+.hint {
+  margin: 0;
+  font-size: clamp(0.95rem, 1.2vw, 1.1rem);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.load-line {
+  width: 8.5rem;
+  height: 1px;
+  background: rgba(244, 236, 221, 0.14);
+  overflow: hidden;
+}
+
+.load-line span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  animation: drift 1.8s ease-in-out infinite;
+}
+
+@keyframes drift {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(280%);
+  }
+}
+
+.sound-toggle {
+  position: absolute;
+  right: clamp(1.2rem, 2.4vw, 2.4rem);
+  bottom: clamp(1.2rem, 2.4vw, 2.2rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  background: none;
+  color: var(--ink-faint);
+  font-family: var(--serif);
+  font-size: 0.82rem;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color 0.4s ease;
+}
+
+.sound-toggle:hover,
+.sound-toggle:focus-visible {
+  color: var(--ink-soft);
+}
+
+.sound-dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+
+.sound-toggle[aria-pressed='true'] .sound-dot {
+  background: var(--gold);
+  border-color: var(--gold);
+  box-shadow: 0 0 0.65rem rgba(233, 198, 140, 0.55);
+}
+
+button {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 1px solid var(--gold-soft);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .load-line span {
+    animation-duration: 4s;
+  }
+  .gate,
+  .gate.is-hidden {
+    transition-duration: 0.3s;
+  }
+}
