@@ -1,10 +1,15 @@
 /**
  * Procedural pappus geometry.
  *
- * One seed is a thin beak (stalk) plus a fan of curved filaments. Filaments are
- * built as tapered ribbons with a slow twist so they catch rim light and read as
- * individual hairs rather than flat cards. Everything is generated once at
- * startup; instancing multiplies it across the head.
+ * One seed is a thin golden beak (stalk) plus a fan of curved filaments. The
+ * stalk is kept as its own geometry so it can be shaded as unlit straw gold;
+ * the filaments are tapered ribbons with a slow twist so they catch rim light
+ * and read as individual hairs rather than flat cards.
+ *
+ * Proportions matter more than polygon count: a real pappus star is roughly a
+ * fifth of the seed head's diameter, sitting at the tip of a stalk about a
+ * third of its radius. Getting those ratios right is what turns a white ball
+ * into something legible as a dandelion.
  */
 import * as THREE from 'three';
 
@@ -14,8 +19,35 @@ export interface SeedGeometryOptions {
   seed: number;
 }
 
-const PAPPUS_Y = 0.0064;
-const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+/** Distance from the receptacle to the pappus star, in metres. */
+export const BEAK_LENGTH = 0.0048;
+const PAPPUS_Y = BEAK_LENGTH;
+
+export function createBeakGeometry(): THREE.BufferGeometry {
+  // Sink the base a little into the receptacle so no seed appears to float.
+  const inner = 0.0016;
+  const total = BEAK_LENGTH + inner;
+  const geometry = new THREE.CylinderGeometry(0.00006, 0.00015, total, 4, 1, false);
+  geometry.translate(0, (BEAK_LENGTH - inner) / 2, 0);
+
+  // Dark amber where it meets the receptacle, warm straw at the star.
+  const position = geometry.getAttribute('position') as THREE.BufferAttribute;
+  const colors = new Float32Array(position.count * 3);
+  const base = new THREE.Color(0.4, 0.27, 0.11);
+  const tip = new THREE.Color(1.25, 0.95, 0.5);
+  const color = new THREE.Color();
+
+  for (let i = 0; i < position.count; i += 1) {
+    const t = THREE.MathUtils.clamp((position.getY(i) + inner) / total, 0, 1);
+    color.copy(base).lerp(tip, t);
+    colors[i * 3] = color.r;
+    colors[i * 3 + 1] = color.g;
+    colors[i * 3 + 2] = color.b;
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.computeBoundingSphere();
+  return geometry;
+}
 
 export function createSeedGeometry({ hairs, segments, seed }: SeedGeometryOptions): THREE.BufferGeometry {
   const rng = mulberry32(seed);
@@ -25,28 +57,34 @@ export function createSeedGeometry({ hairs, segments, seed }: SeedGeometryOption
   const sides: number[] = [];
   const spans: number[] = [];
 
-  buildBeak(positions, normals, colors, sides, spans);
+  buildHub(positions, normals, colors, sides, spans);
 
   for (let i = 0; i < hairs; i += 1) {
-    const azimuth = i * GOLDEN_ANGLE + (rng() - 0.5) * 0.24;
-    const length = 0.006 * (0.78 + rng() * 0.4);
-    // A few stray fibres reach further than the rest and break the silhouette.
-    const stray = rng() < 0.03 ? 1.3 + rng() * 0.3 : 1;
-    // Keep the parachute shallow: hairs fan almost tangentially to the seed
-    // head, so neighbouring umbrellas interlock into a woolly shell instead of
-    // bristling outward into a cone.
-    const lift = 0.2 + rng() * 0.24;
-    const spread = 1 + rng() * 0.24;
+    const azimuth = (i / hairs) * Math.PI * 2 + (rng() - 0.5) * 0.16;
+    // Star radius ~1.7-2.5 mm: about a fifth of the finished head.
+    const length = 0.0021 * (0.65 + rng() * 0.6);
+    // A few stray fibres reach past the rest and break the silhouette.
+    const stray = rng() < 0.05 ? 1.22 + rng() * 0.2 : 1;
+    // Shallow parachute: hairs fan almost tangentially to the head, so the
+    // stars interlock into a shell of separate umbrellas.
+    const lift = 0.18 + rng() * 0.24;
+    const spread = 0.94 + rng() * 0.16;
+    // Drift the tips a little sideways so the fan is not a perfect compass.
+    const swirl = (rng() - 0.5) * 0.32;
     const twist = rng() * Math.PI * 2;
     const twistRate = (rng() - 0.5) * 1.8;
     const tint = 0.88 + rng() * 0.12;
-
     const points: THREE.Vector3[] = [];
     for (let j = 0; j <= segments; j += 1) {
       const t = j / segments;
-      const radius = length * stray * spread * (0.045 + 0.955 * t);
-      const y = PAPPUS_Y + length * stray * lift * (0.2 * t + 0.8 * t * t);
-      points.push(new THREE.Vector3(Math.cos(azimuth) * radius, y, Math.sin(azimuth) * radius));
+      const radius = length * stray * spread * (0.08 + 0.92 * t);
+      const drift = length * swirl * t * t;
+      const y = PAPPUS_Y + length * stray * lift * (0.15 * t + 0.85 * t * t);
+      points.push(new THREE.Vector3(
+        Math.cos(azimuth) * radius - Math.sin(azimuth) * drift,
+        y,
+        Math.sin(azimuth) * radius + Math.cos(azimuth) * drift,
+      ));
     }
 
     const edgeVectors: THREE.Vector3[] = [];
@@ -64,10 +102,10 @@ export function createSeedGeometry({ hairs, segments, seed }: SeedGeometryOption
     for (let j = 0; j < segments; j += 1) {
       const t0 = j / segments;
       const t1 = (j + 1) / segments;
-      // ~0.05 mm at the base: thin enough to read as down, wide enough to
-      // survive this macro framing as a fibre rather than aliasing into mist.
-      const width0 = 0.000058 * (1 - 0.55 * t0);
-      const width1 = 0.000058 * (1 - 0.55 * t1);
+      // ~0.076 mm full width at the root tapering to ~0.023 mm: thin enough to
+      // read as down, wide enough to survive this macro framing.
+      const width0 = 0.000038 * (1 - 0.6 * t0);
+      const width1 = 0.000038 * (1 - 0.7 * t1);
 
       const p0 = points[j];
       const p1 = points[j + 1];
@@ -104,36 +142,42 @@ export function createSeedGeometry({ hairs, segments, seed }: SeedGeometryOption
   return geometry;
 }
 
-function buildBeak(
-  positions: number[], normals: number[], colors: number[], sides: number[], spans: number[],
-): void {
-  const radius = 0.000095;
-  const height = PAPPUS_Y + 0.0004;
-  const sidesCount = 3;
-  // Warm straw-gold: the stalks are what give a real seed head its amber core.
-  const color = new THREE.Color(0.42, 0.34, 0.19);
-
-  for (let s = 0; s < sidesCount; s += 1) {
-    const a0 = (s / sidesCount) * Math.PI * 2;
-    const a1 = ((s + 1) / sidesCount) * Math.PI * 2;
-    const p0 = new THREE.Vector3(Math.cos(a0) * radius, 0, Math.sin(a0) * radius);
-    const p1 = new THREE.Vector3(Math.cos(a1) * radius, 0, Math.sin(a1) * radius);
-    const p2 = new THREE.Vector3(Math.cos(a1) * radius * 0.5, height, Math.sin(a1) * radius * 0.5);
-    const p3 = new THREE.Vector3(Math.cos(a0) * radius * 0.5, height, Math.sin(a0) * radius * 0.5);
-    const normal = new THREE.Vector3(Math.cos((a0 + a1) / 2), 0, Math.sin((a0 + a1) / 2));
-    pushQuad(positions, normals, colors, sides, spans, p0, p1, p2, p3, normal, color);
-  }
-}
-
 function filamentColor(t: number, tint: number): THREE.Color {
-  // Slightly dimmer at the pappus centre, luminous at the tips: cheap
-  // self-occlusion that keeps the head from reading as a flat white ball.
-  const light = 0.48 + 0.46 * t;
+  // Roots sit in shadow under the neighbouring umbrellas; tips catch the sun.
+  const light = 0.5 + 0.44 * t;
   return new THREE.Color(
     light * (1.0 + 0.01 * t) * tint,
     light * (0.99 + 0.01 * t) * tint,
     light * (0.94 + 0.04 * t) * tint,
   );
+}
+
+/**
+ * A tiny bright hub at the point where every filament meets the beak. In real
+ * seed heads these glints are what let the eye separate one parachute from the
+ * next; without them the pappus reads as one continuous fleece.
+ */
+function buildHub(
+  positions: number[], normals: number[], colors: number[],
+  sides: number[], spans: number[],
+): void {
+  const radius = 0.0003;
+  const segments = 10;
+  const color = new THREE.Color(1.15, 0.85, 0.42);
+  const normal = new THREE.Vector3(0, 1, 0);
+
+  for (let i = 0; i < segments; i += 1) {
+    const a0 = (i / segments) * Math.PI * 2;
+    const a1 = ((i + 1) / segments) * Math.PI * 2;
+    const center = new THREE.Vector3(0, PAPPUS_Y, 0);
+    const p0 = new THREE.Vector3(Math.cos(a0) * radius, PAPPUS_Y, Math.sin(a0) * radius);
+    const p1 = new THREE.Vector3(Math.cos(a1) * radius, PAPPUS_Y, Math.sin(a1) * radius);
+    pushTriangle(
+      positions, normals, colors, sides, spans,
+      center, p0, p1, normal, color, color, color,
+      0, 0, 0, 0.5, 0.5, 0.5,
+    );
+  }
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -164,15 +208,6 @@ function pushTriangle(
     sides.push(side);
     spans.push(span);
   }
-}
-
-function pushQuad(
-  positions: number[], normals: number[], colors: number[], sides: number[], spans: number[],
-  a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3,
-  normal: THREE.Vector3, color: THREE.Color,
-): void {
-  pushTriangle(positions, normals, colors, sides, spans, a, b, c, normal, color, color, color, 0, 0, 0, 1, 1, 1);
-  pushTriangle(positions, normals, colors, sides, spans, a, c, d, normal, color, color, color, 0, 0, 0, 1, 1, 1);
 }
 
 export function mulberry32(seed: number): () => number {

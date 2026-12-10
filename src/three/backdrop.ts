@@ -9,14 +9,14 @@ import * as THREE from 'three';
 export function createBackdrop(): THREE.Mesh {
   // The sun sits just behind the seed head: the fluff occludes its core and
   // picks up a halo, which is what gives macro backlight its glow.
-  const sunDirection = new THREE.Vector3(-0.23, 0.09, -1).normalize();
+  const sunDirection = new THREE.Vector3(-0.145, 0.042, -1).normalize();
 
   const material = new THREE.ShaderMaterial({
     uniforms: {
       uSunDirection: { value: sunDirection },
-      uLow: { value: new THREE.Color(0x070906).convertSRGBToLinear() },
-      uHigh: { value: new THREE.Color(0x14110a).convertSRGBToLinear() },
-      uHaze: { value: new THREE.Color(0x5e4826).convertSRGBToLinear() },
+      uLow: { value: new THREE.Color(0x050704).convertSRGBToLinear() },
+      uHigh: { value: new THREE.Color(0x0d0b07).convertSRGBToLinear() },
+      uHaze: { value: new THREE.Color(0x4a3820).convertSRGBToLinear() },
       uSunColor: { value: new THREE.Color(0xffd9a6).convertSRGBToLinear() },
     },
     vertexShader: /* glsl */ `
@@ -48,11 +48,11 @@ export function createBackdrop(): THREE.Mesh {
         color += uHaze * horizon * 0.16;
 
         float towardSun = max(dot(direction, uSunDirection), 0.0);
-        float halo = pow(towardSun, 9.0);
+        float halo = pow(towardSun, 14.0);
         float core = pow(towardSun, 900.0);
 
-        color += uSunColor * halo * 0.22;
-        color += uSunColor * core * 1.7;
+        color += uSunColor * halo * 0.14;
+        color += uSunColor * core * 1.4;
 
         // A whisper of warm bounce near the top of the frame.
         color += uHaze * 0.022 * smoothstep(0.1, 0.8, direction.y);

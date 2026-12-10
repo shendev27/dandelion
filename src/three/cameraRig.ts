@@ -9,7 +9,7 @@ import type { Dandelion } from './dandelion';
 export class CameraRig {
   readonly camera: THREE.PerspectiveCamera;
 
-  private readonly basePosition = new THREE.Vector3(0.02, -0.004, 0.128);
+  private readonly basePosition = new THREE.Vector3(0.02, -0.004, 0.114);
   private readonly target = new THREE.Vector3(-0.012, 0.0015, 0);
   private readonly pointer = new THREE.Vector2();
   private readonly pointerEased = new THREE.Vector2();
@@ -17,7 +17,7 @@ export class CameraRig {
   private readonly currentLook = new THREE.Vector3(0, 0, 0);
 
   constructor(aspect: number) {
-    this.camera = new THREE.PerspectiveCamera(29, aspect, 0.02, 12);
+    this.camera = new THREE.PerspectiveCamera(28, aspect, 0.02, 12);
     this.camera.position.copy(this.basePosition);
   }
 

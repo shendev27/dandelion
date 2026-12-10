@@ -6,8 +6,8 @@ import { Motes } from './three/motes';
 import { Stage } from './three/scene';
 
 const QUALITY = {
-  seedCount: 170,
-  hairCount: 84,
+  seedCount: 200,
+  hairCount: 62,
   hairSegments: 5,
   multisampling: 0,
   maxPixelRatio: 1.75,
@@ -96,7 +96,7 @@ async function boot(): Promise<void> {
     rig.update(time, dt, dandelion.getHeadWorldPosition());
     stage.postfx.focusTarget.copy(head);
     // Focus on the near face of the seed head, not its mathematical centre.
-    stage.postfx.focusTarget.z += 0.006;
+    stage.postfx.focusTarget.z += 0.008;
     stage.render(dt);
 
     requestAnimationFrame(frame);

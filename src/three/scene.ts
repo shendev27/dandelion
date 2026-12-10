@@ -66,7 +66,7 @@ export class Stage {
     this.rimLight.position.set(-0.12, 0.16, -0.4);
     this.scene.add(this.rimLight);
 
-    const fill = new THREE.HemisphereLight(0xaebbcf, 0x392815, 0.08);
+    const fill = new THREE.HemisphereLight(0xaebbcf, 0x392815, 0.16);
     this.scene.add(fill);
     this.fillLight = fill;
 
@@ -76,7 +76,7 @@ export class Stage {
 
     // A soft amber lamp inside the seed head: the pappus is thin enough that
     // this bleeds through the fibre gaps and gives the core its golden glow.
-    const core = new THREE.PointLight(0xff8a30, 0.14, 0.024, 2);
+    const core = new THREE.PointLight(0xff8a30, 0.2, 0.03, 2);
     core.position.set(0, 0.002, 0);
     this.scene.add(core);
 

@@ -49,8 +49,8 @@ export class PostFX {
 
     this.dof = new DepthOfFieldEffect(camera, {
       focusDistance: 0.128,
-      focusRange: 0.06,
-      bokehScale: 1.4,
+      focusRange: 0.014,
+      bokehScale: 1.8,
       resolutionScale: 1,
     });
     this.dof.target = this.focusTarget;
@@ -59,7 +59,7 @@ export class PostFX {
       luminanceThreshold: 1.8,
       luminanceSmoothing: 0.2,
       mipmapBlur: true,
-      intensity: 0.12,
+      intensity: 0.09,
       radius: 0.6,
       levels: 7,
     });
