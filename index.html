@@ -13,6 +13,7 @@
   <body>
     <main id="experience">
       <canvas id="scene" aria-hidden="true"></canvas>
+      <div class="scrim" aria-hidden="true"></div>
 
       <div id="hud" class="hud">
         <section id="loading" class="gate">
@@ -21,9 +22,15 @@
           <div class="load-line" aria-hidden="true"><span></span></div>
           <p id="loading-status" class="hint">gathering light</p>
         </section>
+
+        <section id="intro" class="gate gate--intro is-hidden">
+          <p class="eyebrow">a wish, carried by the wind</p>
+          <h1 class="wish-title">make a wish</h1>
+          <p class="hint">then blow, softly, toward the dandelion</p>
+        </section>
       </div>
 
-      <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="false">
+      <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="false" hidden>
         <span class="sound-dot" aria-hidden="true"></span>
         <span class="sound-label">sound off</span>
       </button>

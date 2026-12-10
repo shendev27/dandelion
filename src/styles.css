@@ -9,7 +9,7 @@
 :root {
   --bg: #14100c;
   --ink: #f4ecdd;
-  --ink-soft: rgba(244, 236, 221, 0.66);
+  --ink-soft: rgba(244, 236, 221, 0.74);
   --ink-faint: rgba(244, 236, 221, 0.38);
   --gold: #e9c68c;
   --gold-soft: rgba(233, 198, 140, 0.6);
@@ -75,9 +75,40 @@ body {
 
 .gate.is-hidden {
   opacity: 0;
-  transform: translateY(-0.75rem);
+  transform: translateY(0.75rem);
   visibility: hidden;
   transition: opacity 1.2s ease, transform 1.2s ease, visibility 0s linear 1.2s;
+}
+
+.gate--intro {
+  align-self: end;
+  justify-self: start;
+  justify-items: start;
+  text-align: left;
+  padding-left: clamp(1.6rem, 7vw, 7rem);
+  padding-bottom: clamp(2.5rem, 8vh, 6rem);
+  gap: 0.8rem;
+  max-width: 34rem;
+}
+
+.wish-title {
+  margin: 0;
+  font-size: clamp(2.8rem, 6vw, 5.2rem);
+  font-weight: 400;
+  font-style: italic;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  text-shadow: 0 0 4rem rgba(20, 10, 2, 0.45);
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, rgba(10, 7, 4, 0.58) 0%, rgba(10, 7, 4, 0.12) 34%, transparent 58%),
+    radial-gradient(90% 70% at 50% 45%, transparent 55%, rgba(10, 7, 4, 0.28) 100%);
 }
 
 .eyebrow {
@@ -105,6 +136,7 @@ body {
   font-size: clamp(0.95rem, 1.2vw, 1.1rem);
   font-style: italic;
   color: var(--ink-soft);
+  text-shadow: 0 1px 1.2rem rgba(10, 7, 4, 0.55);
 }
 
 .load-line {
@@ -149,6 +181,10 @@ body {
   cursor: pointer;
   pointer-events: auto;
   transition: color 0.4s ease;
+}
+
+.sound-toggle[hidden] {
+  display: none;
 }
 
 .sound-toggle:hover,

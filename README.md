@@ -26,7 +26,7 @@ npm run test:e2e   # Playwright, uses a fake microphone
 
 ## Credits
 
-- `public/hdri/evening_meadow_1k.hdr` — Poly Haven, CC0.
+- `public/hdri/grasslands_sunset_1k.hdr` — Poly Haven, CC0.
 - `public/fonts/cormorant-garamond.ttf` — Cormorant Garamond, SIL OFL.
 - `assets/fonts/Caveat.ttf` — Caveat, SIL OFL.
 
