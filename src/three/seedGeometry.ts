@@ -17,18 +17,34 @@ export interface SeedGeometryOptions {
   hairs: number;
   segments: number;
   seed: number;
+  /** Distance from the seed body to the pappus star. */
+  beakLength?: number;
+  /** Base hair length before per-hair variation. */
+  hairLength?: number;
+  lengthMin?: number;
+  lengthRange?: number;
+  liftMin?: number;
+  liftRange?: number;
+  azimuthJitter?: number;
+  spreadMin?: number;
+  spreadRange?: number;
+  width?: number;
+  /** Set to 0 to leave the pappus joint dark instead of adding a bright hub. */
+  hubRadius?: number;
 }
 
 /** Distance from the receptacle to the pappus star, in metres. */
 export const BEAK_LENGTH = 0.0048;
-const PAPPUS_Y = BEAK_LENGTH;
 
-export function createBeakGeometry(): THREE.BufferGeometry {
-  // Sink the base a little into the receptacle so no seed appears to float.
-  const inner = 0.0016;
-  const total = BEAK_LENGTH + inner;
-  const geometry = new THREE.CylinderGeometry(0.00006, 0.00015, total, 4, 1, false);
-  geometry.translate(0, (BEAK_LENGTH - inner) / 2, 0);
+export function createBeakGeometry(
+  length = BEAK_LENGTH,
+  inner = 0.0016,
+  radiusTop = 0.00006,
+  radiusBottom = 0.00015,
+): THREE.BufferGeometry {
+  const total = length + inner;
+  const geometry = new THREE.CylinderGeometry(radiusTop, radiusBottom, total, 4, 1, false);
+  geometry.translate(0, (length - inner) / 2, 0);
 
   // Dark amber where it meets the receptacle, warm straw at the star.
   const position = geometry.getAttribute('position') as THREE.BufferAttribute;
@@ -49,26 +65,42 @@ export function createBeakGeometry(): THREE.BufferGeometry {
   return geometry;
 }
 
-export function createSeedGeometry({ hairs, segments, seed }: SeedGeometryOptions): THREE.BufferGeometry {
+export function createSeedGeometry({
+  hairs,
+  segments,
+  seed,
+  beakLength = BEAK_LENGTH,
+  hairLength = 0.0021,
+  lengthMin = 0.65,
+  lengthRange = 0.6,
+  liftMin = 0.18,
+  liftRange = 0.24,
+  azimuthJitter = 0.16,
+  spreadMin = 0.94,
+  spreadRange = 0.16,
+  width = 0.000038,
+  hubRadius = 0.0003,
+}: SeedGeometryOptions): THREE.BufferGeometry {
   const rng = mulberry32(seed);
+  const pappusY = beakLength;
   const positions: number[] = [];
   const normals: number[] = [];
   const colors: number[] = [];
   const sides: number[] = [];
   const spans: number[] = [];
 
-  buildHub(positions, normals, colors, sides, spans);
+  if (hubRadius > 0) buildHub(positions, normals, colors, sides, spans, pappusY, hubRadius);
 
   for (let i = 0; i < hairs; i += 1) {
-    const azimuth = (i / hairs) * Math.PI * 2 + (rng() - 0.5) * 0.16;
+    const azimuth = (i / hairs) * Math.PI * 2 + (rng() - 0.5) * azimuthJitter;
     // Star radius ~1.7-2.5 mm: about a fifth of the finished head.
-    const length = 0.0021 * (0.65 + rng() * 0.6);
+    const length = hairLength * (lengthMin + rng() * lengthRange);
     // A few stray fibres reach past the rest and break the silhouette.
     const stray = rng() < 0.05 ? 1.22 + rng() * 0.2 : 1;
     // Shallow parachute: hairs fan almost tangentially to the head, so the
     // stars interlock into a shell of separate umbrellas.
-    const lift = 0.18 + rng() * 0.24;
-    const spread = 0.94 + rng() * 0.16;
+    const lift = liftMin + rng() * liftRange;
+    const spread = spreadMin + rng() * spreadRange;
     // Drift the tips a little sideways so the fan is not a perfect compass.
     const swirl = (rng() - 0.5) * 0.32;
     const twist = rng() * Math.PI * 2;
@@ -79,7 +111,7 @@ export function createSeedGeometry({ hairs, segments, seed }: SeedGeometryOption
       const t = j / segments;
       const radius = length * stray * spread * (0.08 + 0.92 * t);
       const drift = length * swirl * t * t;
-      const y = PAPPUS_Y + length * stray * lift * (0.15 * t + 0.85 * t * t);
+      const y = pappusY + length * stray * lift * (0.15 * t + 0.85 * t * t);
       points.push(new THREE.Vector3(
         Math.cos(azimuth) * radius - Math.sin(azimuth) * drift,
         y,
@@ -104,8 +136,8 @@ export function createSeedGeometry({ hairs, segments, seed }: SeedGeometryOption
       const t1 = (j + 1) / segments;
       // ~0.076 mm full width at the root tapering to ~0.023 mm: thin enough to
       // read as down, wide enough to survive this macro framing.
-      const width0 = 0.000038 * (1 - 0.6 * t0);
-      const width1 = 0.000038 * (1 - 0.7 * t1);
+      const width0 = width * (1 - 0.6 * t0);
+      const width1 = width * (1 - 0.7 * t1);
 
       const p0 = points[j];
       const p1 = points[j + 1];
@@ -159,9 +191,8 @@ function filamentColor(t: number, tint: number): THREE.Color {
  */
 function buildHub(
   positions: number[], normals: number[], colors: number[],
-  sides: number[], spans: number[],
+  sides: number[], spans: number[], pappusY: number, radius: number,
 ): void {
-  const radius = 0.0003;
   const segments = 10;
   const color = new THREE.Color(1.15, 0.85, 0.42);
   const normal = new THREE.Vector3(0, 1, 0);
@@ -169,9 +200,9 @@ function buildHub(
   for (let i = 0; i < segments; i += 1) {
     const a0 = (i / segments) * Math.PI * 2;
     const a1 = ((i + 1) / segments) * Math.PI * 2;
-    const center = new THREE.Vector3(0, PAPPUS_Y, 0);
-    const p0 = new THREE.Vector3(Math.cos(a0) * radius, PAPPUS_Y, Math.sin(a0) * radius);
-    const p1 = new THREE.Vector3(Math.cos(a1) * radius, PAPPUS_Y, Math.sin(a1) * radius);
+    const center = new THREE.Vector3(0, pappusY, 0);
+    const p0 = new THREE.Vector3(Math.cos(a0) * radius, pappusY, Math.sin(a0) * radius);
+    const p1 = new THREE.Vector3(Math.cos(a1) * radius, pappusY, Math.sin(a1) * radius);
     pushTriangle(
       positions, normals, colors, sides, spans,
       center, p0, p1, normal, color, color, color,

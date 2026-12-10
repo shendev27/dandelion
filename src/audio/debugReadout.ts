@@ -34,7 +34,7 @@ export class AudioReadout {
     if (!this.visible) this.root.textContent = '';
   }
 
-  update(input: BreathInput): void {
+  update(input: BreathInput, releasedFraction = 0): void {
     if (!this.visible) return;
 
     const debug = input.debug;
@@ -44,7 +44,7 @@ export class AudioReadout {
       `rms       ${debug.rmsDb.toFixed(1)} dB   floor ${debug.floorDb.toFixed(1)} dB   over ${debug.overDb.toFixed(1)} dB`,
       `flatness  ${debug.flatness.toFixed(2)}   peak ratio ${debug.peakRatio.toFixed(1)}`,
       `raw       ${debug.raw.toFixed(2)}   ${debug.active ? 'BLOWING' : 'quiet'}`,
-      `breath    [${bar}] ${debug.breath.toFixed(2)}`,
+      `breath    [${bar}] ${debug.breath.toFixed(2)}   head ${Math.round(releasedFraction * 100)}% bare`,
     ].join('\n');
   }
 

@@ -16,6 +16,8 @@ import {
 } from './seedGeometry';
 import { createHeadHaze } from './haze';
 import { createTaperedTube } from './geometry';
+import { ReleaseScheduler } from './release';
+import { SeedCloud } from './seedSystem';
 
 export interface DandelionOptions {
   seedCount: number;
@@ -38,6 +40,7 @@ export interface SeedPlacement {
 export const STEM_LENGTH = 0.32;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const UP = new THREE.Vector3(0, 1, 0);
+const DEFAULT_BLOW = new THREE.Vector3(0, 0, -1);
 
 export class Dandelion {
   readonly root = new THREE.Group();
@@ -47,6 +50,7 @@ export class Dandelion {
   readonly beakMesh: THREE.InstancedMesh;
   readonly pappusMesh: THREE.InstancedMesh;
   readonly placements: SeedPlacement[] = [];
+  readonly cloud: SeedCloud;
 
   private readonly rng: () => number;
   private readonly matrix = new THREE.Matrix4();
@@ -54,6 +58,9 @@ export class Dandelion {
   private readonly finalQuat = new THREE.Quaternion();
   private readonly euler = new THREE.Euler();
   private readonly headWorld = new THREE.Vector3();
+  private readonly haze: THREE.Sprite;
+  private readonly scheduler: ReleaseScheduler;
+  private readonly color = new THREE.Color();
 
   constructor({ seedCount, hairCount, hairSegments, seed = 1 }: DandelionOptions) {
     this.rng = mulberry32(seed);
@@ -97,20 +104,61 @@ export class Dandelion {
     });
     addHairScattering(seedMaterial);
 
+    // Freed seeds are further from the lens and should feel more translucent
+    // than the dense head. A clone keeps their own alpha without touching the
+    // attached pappus.
+    const freeMaterial = seedMaterial.clone();
+    addHairScattering(freeMaterial);
+    freeMaterial.opacity = 0.72;
+
     this.pappusMesh = new THREE.InstancedMesh(seedGeometry, seedMaterial, seedCount);
     this.pappusMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.pappusMesh.frustumCulled = false;
     this.pappusMesh.renderOrder = 2;
     this.head.add(this.pappusMesh);
 
-    this.head.add(createHeadHaze(0.0098));
+    this.haze = createHeadHaze(0.0098);
+    this.head.add(this.haze);
+
+    this.cloud = new SeedCloud(
+      createSeedGeometry({
+        hairs: Math.round(hairCount * 1.35),
+        segments: hairSegments,
+        seed: seed + 17,
+        beakLength: 0.0018,
+        hairLength: 0.0034,
+        lengthMin: 0.5,
+        lengthRange: 1.1,
+        liftMin: 0.4,
+        liftRange: 0.55,
+        azimuthJitter: 0.55,
+        spreadMin: 0.72,
+        spreadRange: 0.6,
+        width: 0.000028,
+        hubRadius: 0,
+      }),
+      freeMaterial,
+      createBeakGeometry(0.0018, 0.0005, 0.000035, 0.00008),
+      beakMaterial,
+      seedCount,
+    );
+    this.root.add(this.cloud.pappusMesh, this.cloud.beakMesh, this.cloud.glow);
 
     this.buildPlacements(seedCount);
+    this.scheduler = new ReleaseScheduler(this.placements.map((p) => p.threshold));
     this.tintInstances();
     this.writeMatrices(0, 0);
   }
 
-  update(time: number, _dt: number, breath: number): void {
+  get releasedFraction(): number {
+    return this.scheduler.fraction;
+  }
+
+  get isBare(): boolean {
+    return this.releasedFraction >= 0.995;
+  }
+
+  update(time: number, dt: number, breath: number, blow: THREE.Vector3 = DEFAULT_BLOW, lift = 0): void {
     // Wind sway, pivoting at the stem base.
     const gust = 1 + breath * 0.8;
     this.sway.rotation.z = Math.sin(time * 0.62) * 0.007 * gust + Math.sin(time * 1.47) * 0.0025;
@@ -120,7 +168,66 @@ export class Dandelion {
     this.head.rotation.z = -0.05;
     this.head.rotation.y = Math.sin(time * 0.21) * 0.02;
 
+    const released = this.scheduler.ingest(breath, dt);
+    if (released.length > 0) {
+      // The shiver matrices were set from the same local transforms; detach
+      // needs the current world pose, so refresh it first.
+      this.head.updateWorldMatrix(true, false);
+      this.head.getWorldQuaternion(HEAD_QUAT);
+      for (const index of released) this.detach(index, breath, blow);
+    }
+
     this.writeMatrices(time, breath);
+    this.cloud.update(dt, breath, lift);
+
+    // The haze is the light caught in the remaining fluff: it fades and pulls
+    // in as the head empties, leaving the bare receptacle behind.
+    const remaining = 1 - this.releasedFraction;
+    const material = this.haze.material as THREE.SpriteMaterial;
+    material.opacity = 0.5 * Math.pow(remaining, 0.75);
+    const hazeScale = 0.0196 * (0.64 + 0.36 * remaining);
+    this.haze.scale.set(hazeScale, hazeScale, 1);
+  }
+
+  /** Restore a full head for "make another wish". */
+  reset(): void {
+    this.scheduler.reset();
+    this.cloud.reset();
+    for (const placement of this.placements) placement.released = false;
+    this.writeMatrices(0, 0);
+    const material = this.haze.material as THREE.SpriteMaterial;
+    material.opacity = 0.5;
+    this.haze.scale.set(0.0196, 0.0196, 1);
+  }
+
+  private detach(index: number, breath: number, blow: THREE.Vector3): void {
+    const placement = this.placements[index];
+    placement.released = true;
+
+    const worldPosition = TMP_VEC.copy(placement.position).applyMatrix4(this.head.matrixWorld);
+    const direction = TMP_VEC2.copy(placement.position).normalize().applyQuaternion(HEAD_QUAT);
+
+    this.pappusMesh.getColorAt(index, this.color);
+    const pappusColor = this.color.clone();
+    this.beakMesh.getColorAt(index, this.color);
+    const beakColor = this.color.clone();
+
+    this.cloud.spawn({
+      position: worldPosition,
+      scale: placement.scale,
+      pappusColor,
+      beakColor,
+      direction,
+      blow,
+      breath,
+    });
+
+    // Hide the still-attached copy.
+    this.matrix.makeScale(0, 0, 0);
+    this.beakMesh.setMatrixAt(index, this.matrix);
+    this.pappusMesh.setMatrixAt(index, this.matrix);
+    this.beakMesh.instanceMatrix.needsUpdate = true;
+    this.pappusMesh.instanceMatrix.needsUpdate = true;
   }
 
   getHeadWorldPosition(target = this.headWorld): THREE.Vector3 {
@@ -163,7 +270,11 @@ export class Dandelion {
         scale: 0.74 + this.rng() * 0.4,
         phase: this.rng() * Math.PI * 2,
         shake: 0.008 + this.rng() * 0.012,
-        threshold: 0.08 + this.rng() * 0.82,
+        // The near face is hit first by the breath, so those seeds let go a
+        // little sooner and the head hollows out from the camera side.
+        threshold:
+          (0.05 + Math.pow(this.rng(), 1.45) * 2.3) *
+          (0.78 + 0.44 * (0.5 - 0.5 * direction.z)),
         released: false,
       });
     }
@@ -224,6 +335,9 @@ export class Dandelion {
 }
 
 const TMP_SCALE = new THREE.Vector3();
+const TMP_VEC = new THREE.Vector3();
+const TMP_VEC2 = new THREE.Vector3();
+const HEAD_QUAT = new THREE.Quaternion();
 
 /**
  * Forward-scattering approximation. Pappus hairs are thin translucent fibres:

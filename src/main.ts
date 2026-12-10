@@ -1,4 +1,5 @@
 import './styles.css';
+import * as THREE from 'three';
 import { BreathInput } from './audio/breathInput';
 import { AudioReadout } from './audio/debugReadout';
 import { CameraRig, trackPointer } from './three/cameraRig';
@@ -85,6 +86,7 @@ async function boot(): Promise<void> {
 
   const breath = new BreathInput();
   const readout = new AudioReadout();
+  const blow = new THREE.Vector3(0, 0, -1);
   let phase: Phase = 'intro';
   let riteTimer = 0;
   let holdBound = false;
@@ -223,10 +225,13 @@ async function boot(): Promise<void> {
       hideRite();
     }
 
-    readout.update(breath);
+    readout.update(breath, dandelion.releasedFraction);
 
     const head = dandelion.getHeadWorldPosition();
-    dandelion.update(time, dt, value);
+    blow.copy(head).sub(rig.camera.position).normalize();
+    // Seeds follow the wall clock, not the clamped animation step: a slow frame
+    // must not stretch a four-second blow into twenty.
+    dandelion.update(time, audioDt, value, blow);
     motes.update(time);
     rig.update(time, dt, dandelion.getHeadWorldPosition());
     stage.postfx.focusTarget.copy(head);
