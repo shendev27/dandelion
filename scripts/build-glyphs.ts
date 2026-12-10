@@ -87,7 +87,7 @@ function extractGlyphs(): GlyphMap {
       }
     }
 
-    if (path.length === 0) continue;
+    if (path.length === 0 && (glyph.advanceWidth ?? 0) <= 0) continue;
     glyphs[String(cp)] = {
       advanceWidth: round(glyph.advanceWidth ?? 0),
       path,

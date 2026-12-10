@@ -38,12 +38,47 @@
           <div id="calibration" class="calibration" aria-hidden="true"><span></span></div>
           <button id="hold" class="hold" type="button" hidden>hold to blow</button>
         </section>
+
+        <section id="wish" class="wish-panel is-hidden" aria-live="polite">
+          <p class="eyebrow">the head is thinning</p>
+          <h2 class="wish-panel-title">what do you wish for?</h2>
+          <form id="wish-form" class="wish-form" novalidate>
+            <label class="sr-only" for="wish-input">your wish</label>
+            <input
+              id="wish-input"
+              class="wish-input"
+              type="text"
+              maxlength="64"
+              placeholder="write it in the sky"
+              autocomplete="off"
+              spellcheck="false"
+              enterkeyhint="send"
+            />
+            <button id="wish-submit" class="wish-submit" type="submit">send it up</button>
+          </form>
+          <button id="wish-speak" class="wish-speak" type="button" hidden>or say it aloud</button>
+          <div id="wish-record" class="wish-record is-hidden">
+            <span class="record-dot" aria-hidden="true"></span>
+            <span id="record-time" class="record-time">0:00</span>
+            <p class="hint">speak softly — it stays on this device</p>
+            <button id="record-stop" class="begin" type="button">stop</button>
+          </div>
+          <p class="fineprint">your wish stays in this browser.</p>
+        </section>
+
+        <section id="settle" class="gate gate--settle is-hidden" aria-live="polite">
+          <p class="eyebrow">your wish is in the wind</p>
+          <h2 class="settle-title">go gently</h2>
+          <button id="again" class="begin" type="button">make another wish</button>
+        </section>
       </div>
 
       <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="false" hidden>
         <span class="sound-dot" aria-hidden="true"></span>
         <span class="sound-label">sound off</span>
       </button>
+
+      <p id="wish-caption" class="sr-only" aria-live="polite"></p>
     </main>
 
     <noscript>This experience needs JavaScript and WebGL 2.</noscript>

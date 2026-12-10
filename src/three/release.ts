@@ -94,6 +94,18 @@ export class ReleaseScheduler {
     return out;
   }
 
+  /** Release everything left, without waiting for thresholds or budget. */
+  forceReleaseAll(): number[] {
+    const out: number[] = [];
+    while (this.cursor < this.order.length) {
+      out.push(this.order[this.cursor]);
+      this.cursor += 1;
+      this.released += 1;
+    }
+    this.budget = 0;
+    return out;
+  }
+
   reset(): void {
     this.exposure = 0;
     this.budget = 0;

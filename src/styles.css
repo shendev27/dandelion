@@ -63,6 +63,12 @@ body {
   place-items: center;
 }
 
+/* Every gate lives in the same cell so they fade over one another instead of
+   stacking down the page. */
+.hud > * {
+  grid-area: 1 / 1;
+}
+
 .gate {
   display: grid;
   justify-items: center;
@@ -203,6 +209,193 @@ body {
 .hold:focus-visible {
   outline: 2px solid rgba(233, 198, 140, 0.6);
   outline-offset: 4px;
+}
+
+.gate--settle {
+  align-self: end;
+  justify-self: start;
+  justify-items: start;
+  text-align: left;
+  padding-left: clamp(1.6rem, 7vw, 7rem);
+  padding-bottom: clamp(2.5rem, 8vh, 6rem);
+  gap: 0.8rem;
+  max-width: 34rem;
+  pointer-events: auto;
+}
+
+.gate--settle.is-hidden {
+  pointer-events: none;
+}
+
+.settle-title {
+  margin: 0;
+  font-size: clamp(2.2rem, 4vw, 3.4rem);
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1;
+  color: var(--ink);
+  text-shadow: 0 0 3rem rgba(20, 10, 2, 0.45);
+}
+
+.wish-panel {
+  align-self: end;
+  justify-self: start;
+  display: grid;
+  justify-items: start;
+  gap: 0.7rem;
+  padding-left: clamp(1.6rem, 7vw, 7rem);
+  padding-bottom: clamp(2.5rem, 8vh, 6rem);
+  max-width: 34rem;
+  pointer-events: auto;
+  opacity: 1;
+  transition: opacity 0.9s ease, transform 0.9s ease;
+}
+
+.wish-panel.is-hidden {
+  opacity: 0;
+  transform: translateY(0.5rem);
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.9s ease, transform 0.9s ease, visibility 0s linear 0.9s;
+}
+
+.wish-panel-title {
+  margin: 0;
+  font-size: clamp(1.9rem, 3.4vw, 2.75rem);
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1.02;
+  color: var(--ink);
+  text-shadow: 0 0 3rem rgba(20, 10, 2, 0.45);
+}
+
+.wish-form {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  margin-top: 0.2rem;
+}
+
+.wish-input {
+  width: min(19rem, 55vw);
+  padding: 0.3rem 0.05rem 0.42rem;
+  border: 0;
+  border-bottom: 1px solid rgba(233, 198, 140, 0.32);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: clamp(1.25rem, 1.9vw, 1.6rem);
+  font-style: italic;
+  letter-spacing: 0.01em;
+  outline: none;
+  transition: border-color 0.3s ease;
+}
+
+.wish-input::placeholder {
+  color: var(--ink-faint);
+  opacity: 0.85;
+}
+
+.wish-input:focus {
+  border-color: rgba(233, 198, 140, 0.85);
+}
+
+.wish-submit {
+  padding: 0.5rem 1.05rem;
+  border: 1px solid rgba(233, 198, 140, 0.4);
+  border-radius: 999px;
+  background: rgba(233, 198, 140, 0.09);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 0.95rem;
+  font-style: italic;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+.wish-submit:hover,
+.wish-submit:focus-visible {
+  background: rgba(233, 198, 140, 0.18);
+  border-color: rgba(233, 198, 140, 0.75);
+}
+
+.wish-speak {
+  margin-top: 0.1rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid rgba(233, 198, 140, 0.28);
+  background: none;
+  color: var(--gold-soft);
+  font-family: var(--serif);
+  font-size: 0.95rem;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: color 0.3s ease, border-color 0.3s ease;
+}
+
+.wish-speak:hover,
+.wish-speak:focus-visible {
+  color: var(--ink);
+  border-color: rgba(233, 198, 140, 0.7);
+}
+
+.wish-speak[hidden] {
+  display: none;
+}
+
+.wish-record {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 0.2rem;
+}
+
+.wish-record.is-hidden {
+  display: none;
+}
+
+.wish-record .hint {
+  width: 100%;
+  font-size: 0.92rem;
+}
+
+.record-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0.7rem rgba(233, 198, 140, 0.7);
+  animation: record-pulse 1.5s ease-in-out infinite;
+}
+
+.record-time {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes record-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .wish-title {

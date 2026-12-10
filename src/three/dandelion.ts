@@ -189,9 +189,19 @@ export class Dandelion {
     this.haze.scale.set(hazeScale, hazeScale, 1);
   }
 
+  /** Let the rest of the head go at once when the wish is sealed. */
+  releaseAll(blow: THREE.Vector3, breath = 1): void {
+    const remaining = this.scheduler.forceReleaseAll();
+    if (remaining.length === 0) return;
+    this.head.updateWorldMatrix(true, false);
+    this.head.getWorldQuaternion(HEAD_QUAT);
+    for (const index of remaining) {
+      if (!this.placements[index].released) this.detach(index, breath, blow);
+    }
+  }
+
   /** Restore a full head for "make another wish". */
-  reset(): void {
-    this.scheduler.reset();
+  reset(): void {    this.scheduler.reset();
     this.cloud.reset();
     for (const placement of this.placements) placement.released = false;
     this.writeMatrices(0, 0);
